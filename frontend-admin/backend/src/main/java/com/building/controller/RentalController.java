@@ -68,4 +68,11 @@ public class RentalController {
         rentalService.createContract(id, dto);
         return Result.success();
     }
+
+    @GetMapping("/expiring")
+    public Result<List<RentalContract>> expiringContracts(
+            @RequestParam(defaultValue = "60") int days,
+            @RequestParam(required = false) Long buildingId) {
+        return Result.success(rentalService.getExpiringContracts(days, buildingId));
+    }
 }

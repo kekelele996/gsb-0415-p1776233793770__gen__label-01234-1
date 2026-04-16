@@ -13,6 +13,8 @@ public interface RentalService extends IService<Rental> {
 
     Page<Rental> pageList(int current, int size, String tenantName, String status);
 
+    List<RentalContract> getExpiringContracts(int days, Long buildingId);
+
     void createRental(RentalDTO dto);
 
     void updateRental(RentalDTO dto);

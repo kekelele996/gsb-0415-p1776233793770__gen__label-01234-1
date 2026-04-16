@@ -39,6 +39,7 @@
           <el-menu-item index="/approval">内部使用审批</el-menu-item>
           <el-menu-item index="/rental">对外出租</el-menu-item>
           <el-menu-item index="/rental/contract">租赁合约</el-menu-item>
+          <el-menu-item index="/rental/warning">到期预警</el-menu-item>
         </el-sub-menu>
 
         <el-sub-menu index="stats-group">
