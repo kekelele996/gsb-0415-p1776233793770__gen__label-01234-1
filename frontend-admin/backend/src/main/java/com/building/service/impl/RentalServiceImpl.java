@@ -22,7 +22,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -200,5 +204,49 @@ public class RentalServiceImpl extends ServiceImpl<RentalMapper, Rental> impleme
         contract.setStatus(Constants.CONTRACT_ACTIVE);
         contractMapper.insert(contract);
         log.info("新增合约: {} (租赁ID: {})", contract.getContractNumber(), rentalId);
+    }
+
+    @Override
+    public List<RentalContract> getExpireWarnings(int days, Long buildingId) {
+        LocalDate today = LocalDate.now();
+        LocalDate warningDate = today.plusDays(days);
+
+        LambdaQueryWrapper<RentalContract> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(RentalContract::getStatus, Constants.CONTRACT_ACTIVE);
+        wrapper.ge(RentalContract::getEndDate, today);
+        wrapper.le(RentalContract::getEndDate, warningDate);
+
+        List<RentalContract> contracts = contractMapper.selectList(wrapper);
+
+        return contracts.stream()
+                .filter(contract -> {
+                    Rental rental = getById(contract.getRentalId());
+                    if (rental == null) {
+                        return false;
+                    }
+                    contract.setTenantName(rental.getTenantName());
+                    contract.setTenantContact(rental.getTenantContact());
+                    contract.setRentAmount(rental.getRentAmount());
+                    Room room = roomService.getById(rental.getRoomId());
+                    if (room == null) {
+                        return false;
+                    }
+                    contract.setRoomNumber(room.getRoomNumber());
+                    Building building = buildingService.getById(room.getBuildingId());
+                    if (building != null) {
+                        contract.setBuildingName(building.getName());
+                    }
+                    if (buildingId != null) {
+                        return room.getBuildingId().equals(buildingId);
+                    }
+                    return true;
+                })
+                .map(contract -> {
+                    long daysUntilExpire = ChronoUnit.DAYS.between(today, contract.getEndDate());
+                    contract.setDaysRemaining(daysUntilExpire);
+                    return contract;
+                })
+                .sorted(Comparator.comparingLong(RentalContract::getDaysRemaining))
+                .collect(Collectors.toList());
     }
 }

@@ -72,4 +72,8 @@ public class Rental {
     /** 所属楼宇名称（非数据库字段） */
     @TableField(exist = false)
     private String buildingName;
+
+    /** 剩余天数（非数据库字段） */
+    @TableField(exist = false)
+    private Long daysRemaining;
 }

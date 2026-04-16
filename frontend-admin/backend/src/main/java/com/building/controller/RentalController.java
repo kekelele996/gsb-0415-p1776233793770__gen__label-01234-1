@@ -68,4 +68,11 @@ public class RentalController {
         rentalService.createContract(id, dto);
         return Result.success();
     }
+
+    @GetMapping("/expire-warning")
+    public Result<List<RentalContract>> expireWarnings(
+            @RequestParam(defaultValue = "60") int days,
+            @RequestParam(required = false) Long buildingId) {
+        return Result.success(rentalService.getExpireWarnings(days, buildingId));
+    }
 }
