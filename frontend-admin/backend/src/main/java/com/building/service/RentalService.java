@@ -24,4 +24,6 @@ public interface RentalService extends IService<Rental> {
     List<RentalContract> getAllContracts();
 
     void createContract(Long rentalId, ContractDTO dto);
+
+    Page<RentalContract> getExpiringSoon(int current, int size, Long buildingId);
 }

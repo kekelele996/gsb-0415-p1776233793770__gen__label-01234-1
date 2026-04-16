@@ -68,4 +68,12 @@ public class RentalController {
         rentalService.createContract(id, dto);
         return Result.success();
     }
+
+    @GetMapping("/expiring-soon")
+    public Result<PageResult<RentalContract>> getExpiringSoon(
+            @RequestParam(defaultValue = "1") int current,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) Long buildingId) {
+        return Result.success(PageResult.of(rentalService.getExpiringSoon(current, size, buildingId)));
+    }
 }
