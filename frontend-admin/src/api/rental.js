@@ -27,3 +27,7 @@ export function getAllContracts() {
 export function createContract(rentalId, data) {
   return request.post(`/rentals/${rentalId}/contracts`, data)
 }
+
+export function getExpiringRentals(params) {
+  return request.get('/rentals/expiring', { params })
+}

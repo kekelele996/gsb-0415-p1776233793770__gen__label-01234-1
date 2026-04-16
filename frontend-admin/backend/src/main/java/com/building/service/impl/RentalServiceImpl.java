@@ -22,7 +22,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -58,6 +62,45 @@ public class RentalServiceImpl extends ServiceImpl<RentalMapper, Rental> impleme
             }
         });
         return page;
+    }
+
+    @Override
+    public List<RentalContract> getExpiringContracts(int days, Long buildingId) {
+        LocalDate today = LocalDate.now();
+        LocalDate expiryDate = today.plusDays(days);
+
+        LambdaQueryWrapper<RentalContract> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(RentalContract::getStatus, Constants.CONTRACT_ACTIVE)
+               .ge(RentalContract::getEndDate, today)
+               .le(RentalContract::getEndDate, expiryDate);
+
+        List<RentalContract> contracts = contractMapper.selectList(wrapper);
+        
+        return contracts.stream()
+            .filter(c -> {
+                Rental rental = getById(c.getRentalId());
+                if (rental == null) return false;
+                if (buildingId == null) return true;
+                Room room = roomService.getById(rental.getRoomId());
+                return room != null && buildingId.equals(room.getBuildingId());
+            })
+            .peek(c -> {
+                Rental rental = getById(c.getRentalId());
+                if (rental != null) {
+                    c.setTenantName(rental.getTenantName());
+                    c.setTenantContact(rental.getTenantContact());
+                    c.setRentAmount(rental.getRentAmount());
+                    c.setPaymentCycle(rental.getPaymentCycle());
+                    Room room = roomService.getById(rental.getRoomId());
+                    if (room != null) {
+                        c.setRoomNumber(room.getRoomNumber());
+                        Building building = buildingService.getById(room.getBuildingId());
+                        c.setBuildingName(building != null ? building.getName() : "");
+                    }
+                }
+            })
+            .sorted(Comparator.comparingLong(c -> ChronoUnit.DAYS.between(today, c.getEndDate())))
+            .collect(Collectors.toList());
     }
 
     @Override

@@ -61,6 +61,12 @@ const routes = [
         meta: { title: '租赁合约', icon: 'Document' }
       },
       {
+        path: 'rental/warning',
+        name: 'LeaseWarning',
+        component: () => import('@/views/rental/LeaseWarning.vue'),
+        meta: { title: '到期预警', icon: 'Alarm' }
+      },
+      {
         path: 'stats/room',
         name: 'RoomStats',
         component: () => import('@/views/statistics/RoomStats.vue'),
