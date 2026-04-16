@@ -41,4 +41,16 @@ public class RentalContract {
 
     @TableField(exist = false)
     private String roomNumber;
+
+    @TableField(exist = false)
+    private String tenantContact;
+
+    @TableField(exist = false)
+    private java.math.BigDecimal rentAmount;
+
+    @TableField(exist = false)
+    private String buildingName;
+
+    @TableField(exist = false)
+    private Long daysRemaining;
 }
