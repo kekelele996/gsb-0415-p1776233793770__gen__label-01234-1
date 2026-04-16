@@ -22,6 +22,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Slf4j
@@ -199,6 +201,57 @@ public class RentalServiceImpl extends ServiceImpl<RentalMapper, Rental> impleme
         contract.setRentalId(rentalId);
         contract.setStatus(Constants.CONTRACT_ACTIVE);
         contractMapper.insert(contract);
-        log.info("新增合约: {} (租赁ID: {})", contract.getContractNumber(), rentalId);
+        log.info("新增合同: 租赁ID={}, 合同编号={}", rentalId, contract.getContractNumber());
+    }
+
+    @Override
+    public Page<RentalContract> getExpiringSoon(int current, int size, Long buildingId) {
+        LocalDate today = LocalDate.now();
+        LocalDate sixtyDaysLater = today.plusDays(60);
+
+        LambdaQueryWrapper<RentalContract> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(RentalContract::getStatus, Constants.CONTRACT_ACTIVE)
+               .ge(RentalContract::getEndDate, today)
+               .le(RentalContract::getEndDate, sixtyDaysLater);
+
+        Page<RentalContract> page = contractMapper.selectPage(new Page<>(current, size), wrapper);
+        
+        // 填充关联信息
+        page.getRecords().forEach(contract -> {
+            Rental rental = getById(contract.getRentalId());
+            if (rental != null) {
+                contract.setTenantName(rental.getTenantName());
+                // 扩展字段存储租客电话和月租金
+                contract.setTenantContact(rental.getTenantContact());
+                contract.setRentAmount(rental.getRentAmount());
+                
+                Room room = roomService.getById(rental.getRoomId());
+                if (room != null) {
+                    contract.setRoomNumber(room.getRoomNumber());
+                    Building building = buildingService.getById(room.getBuildingId());
+                    if (building != null) {
+                        contract.setBuildingName(building.getName());
+                        // 按楼宇过滤
+                        if (buildingId != null && !buildingId.equals(building.getId())) {
+                            contract.setFiltered(true);
+                        }
+                    }
+                }
+            }
+        });
+
+        // 如果有楼宇筛选，过滤不符合的记录
+        if (buildingId != null) {
+            List<RentalContract> filtered = page.getRecords().stream()
+                    .filter(c -> !c.isFiltered())
+                    .toList();
+            page.setRecords(filtered);
+            page.setTotal(filtered.size());
+        }
+
+        // 按到期日期升序排序
+        page.getRecords().sort((c1, c2) -> c1.getEndDate().compareTo(c2.getEndDate()));
+
+        return page;
     }
 }
